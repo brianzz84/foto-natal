@@ -3,7 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const VERSI = 8; // naikkan bersama VERSI di sw.js
+  const VERSI = 9; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -12,7 +12,7 @@
 
   // ---------- Layar ----------
   function layar(id) {
-    for (const l of ['awal', 'beranda', 'kamera']) $(l).hidden = l !== id;
+    for (const l of ['awal', 'beranda', 'kamera', 'galeri']) $(l).hidden = l !== id;
     document.documentElement.classList.toggle('memotret', id === 'kamera');
     scrollTo(0, 0);
   }
@@ -170,6 +170,7 @@
     berikutnya();
     layar('beranda');
     muatUlangBilaAman();
+    cekFitur();
     segarkan();
     kirim();
   }
@@ -515,20 +516,207 @@
       if (jalur.muted && !document.hidden && !$('kamera').hidden && aliran?.getVideoTracks()[0] === jalur) mulaiKamera();
     }, 2000);
   }
-  function tutupKamera() {
+  function lepasKamera() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     jagaMati();
     if (ios) lepasTimer = setTimeout(hentikanKamera, 180000);
     else hentikanKamera();
-    bukaBeranda();
   }
   $('tutup-kamera').onclick = () => history.back();
-  addEventListener('popstate', () => { if (!$('kamera').hidden) tutupKamera(); });
+  addEventListener('popstate', () => {
+    if (!$('besar').hidden) return tutupBesar();
+    if (!$('kamera').hidden) lepasKamera();
+    if (!$('kamera').hidden || !$('galeri').hidden) bukaBeranda();
+  });
   $('balik').onclick = () => {
     arah = arah === 'environment' ? 'user' : 'environment';
     mulaiKamera();
   };
   $('coba-kamera').onclick = mulaiKamera;
+
+  // ---------- Galeri ----------
+  // Daftar foto hanya diberikan penerima setelah token PIN diperiksa. Gambarnya dimuat
+  // langsung dari Google, sehingga galeri tidak menghambat pengiriman foto.
+  const SESI = [['2026-12-23', 'Persiapan'], ['2026-12-24', 'Vigili'], ['2026-12-25', 'Natal'], ['lain', 'Lainnya']];
+  const gambar = (id, lebar) => [
+    `https://lh3.googleusercontent.com/d/${id}=w${lebar}`,
+    `https://drive.google.com/thumbnail?id=${id}&sz=w${lebar}`
+  ];
+  let adaGaleri = false;
+  let sesiIni = '';
+  let fotoSesi = [];
+  let alamatLokal = [];
+  let muatKe = 0;
+
+  async function cekFitur() {
+    adaGaleri = !!(await Antrean.ambil('galeri-aplikasi'));
+    if (adaGaleri || !self.PENERIMA) return;
+    try {
+      const b = await (await fetch(self.PENERIMA)).json();
+      if (b.fitur?.includes('galeri')) {
+        adaGaleri = true;
+        await Antrean.setel('galeri-aplikasi', true);
+      }
+    } catch { /* dicoba lagi saat beranda dibuka berikutnya */ }
+  }
+
+  // Bila alamat pertama gagal, coba alamat kedua, lalu tandai.
+  function pasangGambar(img, id, lebar) {
+    const sumber = gambar(id, lebar);
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => {
+      if (sumber.length) img.src = sumber.shift();
+      else { img.onerror = null; img.parentElement?.classList.add('gagal'); }
+    };
+    img.src = sumber.shift();
+  }
+
+  // Nama berkas: "2026-12-24 19.05.01 Nama Pemotret kode.jpg"
+  function uraikan(judul) {
+    const m = judul.match(/^(\d{4})-(\d\d)-(\d\d) (\d\d)\.(\d\d)\.\d\d (.+) [a-z0-9]{12}\.\w+$/);
+    return m ? { siapa: m[6], kapan: `${Number(m[3])} Des, ${m[4]}.${m[5]}` } : { siapa: judul, kapan: '' };
+  }
+
+  function sesiSekarang() {
+    const hari = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10); // WIB, ganti hari pukul 04.00
+    return hari <= '2026-12-23' ? '2026-12-23' : hari >= '2026-12-25' ? '2026-12-25' : hari;
+  }
+
+  function bukaGaleri() {
+    layar('galeri');
+    $('galeri-drive').href = galeri;
+    pilihSesi(sesiSekarang());
+  }
+
+  async function pilihSesi(sesi) {
+    sesiIni = sesi;
+    const ke = ++muatKe;
+    $('sesi').replaceChildren(...SESI.map(([k, n]) => {
+      const b = document.createElement('button');
+      b.textContent = n;
+      b.setAttribute('aria-pressed', String(k === sesi));
+      b.onclick = () => pilihSesi(k);
+      return b;
+    }));
+    const lama = (await Antrean.ambil('daftar-' + sesi)) || [];
+    if (ke !== muatKe) return;
+    await tampilkan(lama, ke);
+    if (ke !== muatKe) return;
+    $('galeri-status').textContent = lama.length ? `${lama.length} foto. Memeriksa yang baru…` : 'Memuat foto…';
+    const b = await Antrean.panggil({ aksi: 'daftar', sesi, token: await Antrean.ambil('token') });
+    if (ke !== muatKe) return;
+    if (!b.ok) {
+      $('galeri-status').textContent = b.kode === 'pin' ? 'PIN sudah berubah. Kembali ke home, lalu tekan Ganti.'
+        : (lama.length ? `${lama.length} foto tersimpan di daftar terakhir. ` : '') + 'Foto terbaru belum bisa dimuat. Periksa sinyal.';
+      return;
+    }
+    const foto = b.foto.filter(([, n]) => /\.(jpg|png|webp|heic|heif)$/.test(n));
+    await Antrean.setel('daftar-' + sesi, foto);
+    if (ke !== muatKe) return;
+    if (JSON.stringify(foto) !== JSON.stringify(lama)) await tampilkan(foto, ke);
+    if (ke !== muatKe) return;
+    $('galeri-status').textContent = foto.length ? `${foto.length} foto dari semua panitia` : 'Belum ada foto di sesi ini.';
+  }
+
+  async function tampilkan(foto, ke) {
+    const antre = sesiIni === sesiSekarang() ? (await Antrean.semuaId()).slice(-6).reverse() : [];
+    const lokal = [];
+    for (const id of antre) {
+      const f = await Antrean.satu(id);
+      if (f) lokal.push(URL.createObjectURL(new Blob([f.data], { type: f.jenis })));
+    }
+    if (ke !== muatKe) return lokal.forEach((u) => URL.revokeObjectURL(u));
+    alamatLokal.forEach((u) => URL.revokeObjectURL(u));
+    alamatLokal = lokal;
+    fotoSesi = foto;
+    const kotak = [];
+    for (const u of lokal) {
+      const b = document.createElement('button');
+      b.className = 'antre';
+      b.disabled = true;
+      const img = new Image();
+      img.alt = 'Foto yang belum terkirim';
+      img.src = u;
+      b.append(img);
+      kotak.push(b);
+    }
+    foto.forEach(([id, judul], i) => {
+      const b = document.createElement('button');
+      const img = new Image();
+      const { siapa, kapan } = uraikan(judul);
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.alt = `Foto oleh ${siapa}, ${kapan}`;
+      b.append(img);
+      b.onclick = () => bukaBesar(i);
+      kotak.push(b);
+      pasangGambar(img, id, 320);
+    });
+    $('kisi').replaceChildren(...kotak);
+  }
+
+  // Foto besar: geser kiri-kanan. Hanya foto di sekitar yang dimuat, supaya hemat memori dan kuota.
+  let indeks = -1;
+  function bukaBesar(i) {
+    history.pushState({ besar: true }, '');
+    $('besar').hidden = false;
+    document.documentElement.classList.add('melihat');
+    $('geser').replaceChildren(...fotoSesi.map(() => document.createElement('div')));
+    indeks = -1;
+    $('geser').scrollLeft = i * $('geser').clientWidth;
+    keFoto(i);
+  }
+  function keFoto(i) {
+    if (i === indeks || !fotoSesi[i]) return;
+    indeks = i;
+    [...$('geser').children].forEach((d, n) => {
+      const dekat = Math.abs(n - i) <= 1;
+      if (!dekat) { d.className = ''; d.replaceChildren(); return; }
+      if (d.firstChild) return;
+      const img = new Image();
+      img.alt = '';
+      img.style.backgroundImage = `url(${gambar(fotoSesi[n][0], 320)[0]})`;
+      d.append(img);
+      pasangGambar(img, fotoSesi[n][0], 1600);
+    });
+    const { siapa, kapan } = uraikan(fotoSesi[i][1]);
+    $('keterangan').textContent = [siapa, kapan].filter(Boolean).join(' · ');
+    $('besar-drive').href = `https://drive.google.com/file/d/${fotoSesi[i][0]}/view`;
+  }
+  $('geser').addEventListener('scroll', () => {
+    if (!memutarBesar) keFoto(Math.round($('geser').scrollLeft / $('geser').clientWidth));
+  }, { passive: true });
+  // Saat HP diputar, lebar berubah; tetap di foto yang sama.
+  let memutarBesar = 0;
+  addEventListener('resize', () => {
+    if ($('besar').hidden) return;
+    clearTimeout(memutarBesar);
+    $('geser').scrollLeft = indeks * $('geser').clientWidth;
+    memutarBesar = setTimeout(() => {
+      $('geser').scrollLeft = indeks * $('geser').clientWidth;
+      requestAnimationFrame(() => { memutarBesar = 0; });
+    }, 300);
+  });
+  function tutupBesar() {
+    $('besar').hidden = true;
+    $('geser').replaceChildren();
+    document.documentElement.classList.remove('melihat');
+  }
+
+  $('buka-galeri').onclick = (e) => {
+    if (!adaGaleri) return; // penerima lama: tautan membuka Google Drive
+    e.preventDefault();
+    history.pushState({ galeri: true }, '');
+    bukaGaleri();
+  };
+  $('terakhir').onclick = () => {
+    if (!adaGaleri) return;
+    history.replaceState({ galeri: true }, '');
+    lepasKamera();
+    bukaGaleri();
+  };
+  $('tutup-galeri').onclick = () => history.back();
+  $('tutup-besar').onclick = () => history.back();
 
   document.addEventListener('visibilitychange', () => {
     const diKamera = !$('kamera').hidden;

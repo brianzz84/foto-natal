@@ -14,8 +14,16 @@ const UKURAN_MAKS = 30 * 1024 * 1024;
 const SALAH_MAKS = 40; // percobaan PIN salah per 10 menit
 const EKSTENSI = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
-  'image/heic': 'heic', 'image/heif': 'heif'
+  'image/heic': 'heic', 'image/heif': 'heif',
+  'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov'
 };
+
+const SESI = {
+  '2026-12-23': '1. Persiapan, 23 Des',
+  '2026-12-24': '2. Misa Vigili, 24 Des',
+  '2026-12-25': '3. Misa Natal, 25 Des'
+};
+const LAINNYA = 'Lainnya';
 
 /** Jalankan sekali dari editor. Menguji izin tulis dan menyiapkan folder. */
 function siapkan() {
@@ -29,7 +37,7 @@ function siapkan() {
 }
 
 function doGet() {
-  return balas_({ ok: true, layanan: 'foto-natal', siap: pinSiap_() });
+  return balas_({ ok: true, layanan: 'foto-natal', fitur: ['galeri', 'video'], siap: pinSiap_() });
 }
 
 function doPost(e) {
@@ -38,6 +46,7 @@ function doPost(e) {
     if (d.aksi === 'masuk') return balas_(masuk_(d));
     if (!tokenBenar_(d.token)) return balas_({ ok: false, kode: 'pin' });
     if (d.aksi === 'simpan') return balas_(simpan_(d));
+    if (d.aksi === 'daftar') return balas_(daftar_(d));
     return balas_({ ok: false, kode: 'aksi' });
   } catch (err) {
     console.error(err);
@@ -62,7 +71,7 @@ function masuk_(d) {
 }
 
 /**
- * Menyimpan satu foto. Aman dikirim ulang: id yang sama tidak membuat
+ * Menyimpan satu foto atau video. Aman dikirim ulang: id yang sama tidak membuat
  * berkas ganda. "ukuran" pada balasan adalah ukuran nyata di Drive.
  */
 function simpan_(d) {
@@ -98,21 +107,46 @@ function simpan_(d) {
     if (ada.hasNext()) return { ok: true, ukuran: ada.next().getSize() };
 
     const blob = Utilities.newBlob(Utilities.base64Decode(isi), jenis, judul);
-    return { ok: true, ukuran: folder.createFile(blob).getSize() };
+    const berkas = folder.createFile(blob);
+    cache.remove('daftar_' + namaSesi_(waktu));
+    return { ok: true, ukuran: berkas.getSize() };
   } finally {
     cache.remove(kunci);
   }
+}
+
+/**
+ * Daftar foto satu sesi untuk galeri: [id berkas, nama berkas], terbaru dulu.
+ * Disimpan sebentar supaya banyak panitia yang membuka galeri tidak membebani pengiriman foto.
+ */
+function daftar_(d) {
+  const nama = SESI[d.sesi] || LAINNYA;
+  const cache = CacheService.getScriptCache();
+  const kunci = 'daftar_' + nama;
+  const simpanan = cache.get(kunci);
+  if (simpanan) return { ok: true, foto: JSON.parse(simpanan) };
+
+  const foto = [];
+  const folder = DriveApp.getFolderById(FOLDER_ID).getFoldersByName(nama);
+  if (folder.hasNext()) {
+    const isi = folder.next().getFiles();
+    while (isi.hasNext()) {
+      const f = isi.next();
+      foto.push([f.getId(), f.getName()]);
+    }
+  }
+  foto.sort(function (a, b) { return a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0; });
+  try {
+    cache.put(kunci, JSON.stringify(foto), 60);
+  } catch (err) { /* lebih dari 100 KB, tidak disimpan */ }
+  return { ok: true, foto: foto };
 }
 
 /** Foto lewat tengah malam sampai pukul 04.00 ikut sesi hari sebelumnya. */
 function namaSesi_(waktu) {
   const geser = new Date(waktu.getTime() - 4 * 3600 * 1000);
   const hari = Utilities.formatDate(geser, ZONA, 'yyyy-MM-dd');
-  return {
-    '2026-12-23': '1. Persiapan, 23 Des',
-    '2026-12-24': '2. Misa Vigili, 24 Des',
-    '2026-12-25': '3. Misa Natal, 25 Des'
-  }[hari] || 'Lainnya';
+  return SESI[hari] || LAINNYA;
 }
 
 function folderSesi_(waktu) {

@@ -81,7 +81,7 @@ input:not([type=file]):not([type=range]) { width: 100%; min-height: 52px; paddin
 .utama:disabled { opacity: .6; }
 .polos { min-height: 48px; margin-top: 8px; padding: 8px 18px; border: 1px solid #5a71a6; border-radius: 12px; background: none; }
 .layar .isi > .polos { width: 100%; margin-top: 12px; }
-.tautan { background: none; border: 0; padding: 12px 6px; text-decoration: underline; }
+.tautan { color: inherit; background: none; border: 0; padding: 12px 6px; text-decoration: underline; }
 .galat { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #5c1a1a; }
 #pesan { position: fixed; z-index: 9; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); max-width: 560px; margin: auto; padding: 14px 18px; border-radius: 14px; background: #fff; color: #14203c; box-shadow: 0 6px 30px #000a; }
 
@@ -122,3 +122,25 @@ input:not([type=file]):not([type=range]) { width: 100%; min-height: 52px; paddin
   .atas { right: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { #kilat.nyala { animation-duration: .01s; } }
+
+#galeri { max-width: 900px; margin: 0 auto; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+#galeri header { display: flex; align-items: center; gap: 14px; padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+#galeri h1 { flex: 1; font-size: 26px; }
+#sesi { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; overflow-x: auto; padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); margin-top: calc(-1 * env(safe-area-inset-top)); background: var(--malam); scrollbar-width: none; }
+#sesi button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--garis); border-radius: 22px; background: var(--panel); font-size: 16px; }
+#sesi button[aria-pressed=true] { background: var(--emas); border-color: var(--emas); color: #1c1503; font-weight: 650; }
+#galeri-status { margin: 6px max(16px, env(safe-area-inset-left)) 10px; color: var(--redup); font-size: 15px; }
+#kisi { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 3px; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+#kisi button { position: relative; aspect-ratio: 1; border: 0; background: var(--panel); overflow: hidden; }
+#kisi img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#kisi .antre::after { content: "Belum terkirim"; position: absolute; left: 0; right: 0; bottom: 0; padding: 3px; background: #4a2f05e6; font-size: 13px; line-height: 1.2; }
+#kisi .gagal::before { content: "Belum bisa tampil"; position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; font-size: 13px; line-height: 1.25; color: var(--redup); }
+#kisi .gagal img, #geser .gagal img { visibility: hidden; }
+#besar { position: fixed; inset: 0; z-index: 5; background: #000; }
+#geser { height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+#geser::-webkit-scrollbar, #sesi::-webkit-scrollbar { display: none; }
+#geser div { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+#geser img { display: block; width: 100%; height: 100%; object-fit: contain; background: center / contain no-repeat; }
+#keterangan { flex: 1; font-size: 15px; line-height: 1.3; text-align: center; text-shadow: 0 1px 4px #000; }
+#besar .tautan { min-width: 52px; text-align: center; color: #fff; }
+.melihat, .melihat body { overflow: hidden; }

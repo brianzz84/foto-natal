@@ -132,6 +132,26 @@
   <p>Batik dan aksesori Natal</p>
 </dialog>
 
+<!-- Galeri -->
+<main id="galeri" hidden>
+  <header>
+    <button id="tutup-galeri" class="bulat" aria-label="Kembali"><svg><use href="#i-tutup"/></svg></button>
+    <h1>Galeri</h1>
+    <a id="galeri-drive" class="tautan" target="_blank" rel="noopener">Buka Drive</a>
+  </header>
+  <nav id="sesi" aria-label="Sesi"></nav>
+  <p id="galeri-status" role="status"></p>
+  <div id="kisi"></div>
+</main>
+<div id="besar" role="dialog" aria-modal="true" aria-label="Foto" hidden>
+  <div id="geser"></div>
+  <div class="atas">
+    <button id="tutup-besar" class="bulat" aria-label="Kembali ke galeri"><svg><use href="#i-tutup"/></svg></button>
+    <span id="keterangan"></span>
+    <a id="besar-drive" class="tautan" target="_blank" rel="noopener">Asli</a>
+  </div>
+</div>
+
 <!-- Kamera -->
 <main id="kamera" hidden>
   <video id="video" playsinline muted autoplay></video>
@@ -150,7 +170,7 @@
   <div id="zoom" hidden></div>
   <div class="bawah">
     <div class="baris">
-      <span id="terakhir"></span>
+      <button id="terakhir" aria-label="Buka galeri"></button>
       <button id="jepret" aria-label="Ambil foto" disabled></button>
       <button id="balik" class="bulat" aria-label="Ganti kamera depan atau belakang"><svg><use href="#i-balik"/></svg></button>
     </div>
