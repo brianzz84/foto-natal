@@ -135,20 +135,22 @@
 <!-- Galeri -->
 <main id="galeri" hidden>
   <header>
-    <button id="tutup-galeri" class="bulat" aria-label="Kembali"><svg><use href="#i-tutup"/></svg></button>
+    <button id="tutup-galeri" class="navigasi"><svg><use href="#i-tutup"/></svg>Home</button>
     <h1>Galeri</h1>
-    <a id="galeri-drive" class="tautan" target="_blank" rel="noopener">Buka Drive</a>
+    <button id="galeri-kamera" class="navigasi">Kamera</button>
   </header>
   <nav id="sesi" aria-label="Sesi"></nav>
-  <p id="galeri-status" role="status"></p>
-  <div id="kisi"></div>
+  <div id="gulir">
+    <p class="info"><span id="galeri-status" role="status"></span> <a id="galeri-drive" class="tautan" target="_blank" rel="noopener">Buka Drive</a></p>
+    <div id="kisi"></div>
+  </div>
 </main>
 <div id="besar" role="dialog" aria-modal="true" aria-label="Foto" hidden>
   <div id="geser"></div>
   <div class="atas">
-    <button id="tutup-besar" class="bulat" aria-label="Kembali ke galeri"><svg><use href="#i-tutup"/></svg></button>
+    <button id="tutup-besar" class="navigasi"><svg><use href="#i-tutup"/></svg>Galeri</button>
     <span id="keterangan"></span>
-    <a id="besar-drive" class="tautan" target="_blank" rel="noopener">Asli</a>
+    <a id="besar-drive" class="navigasi" target="_blank" rel="noopener">Asli</a>
   </div>
 </div>
 

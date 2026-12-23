@@ -3,7 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const VERSI = 9; // naikkan bersama VERSI di sw.js
+  const VERSI = 10; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -497,13 +497,21 @@
   };
 
   $('buka-kamera').onclick = () => {
-    layarPenuh();
     history.pushState({ kamera: true }, '');
+    bukaKamera();
+  };
+  $('galeri-kamera').onclick = () => {
+    muatKe++;
+    history.replaceState({ kamera: true }, '');
+    bukaKamera();
+  };
+  function bukaKamera() {
+    layarPenuh();
     layar('kamera');
     tataKamera();
     segarkan();
     lanjutkanKamera();
-  };
+  }
   // iPhone bisa bertanya izin lagi setiap kamera dibuka ulang, jadi aliran yang masih hidup dipakai lagi.
   function lanjutkanKamera() {
     clearTimeout(lepasTimer);
@@ -590,6 +598,7 @@
 
   async function pilihSesi(sesi) {
     sesiIni = sesi;
+    $('gulir').scrollTop = 0;
     const ke = ++muatKe;
     $('sesi').replaceChildren(...SESI.map(([k, n]) => {
       const b = document.createElement('button');
