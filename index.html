@@ -62,7 +62,10 @@
     <label for="nama">Nama Anda</label>
     <input id="nama" autocomplete="name" maxlength="40" required placeholder="Nama yang tertulis di foto">
     <label for="pin">PIN panitia</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required>
+    <div class="isian-pin">
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required>
+      <button id="lihat-pin" type="button" aria-pressed="false">Lihat</button>
+    </div>
     <p id="galat-masuk" class="galat" role="alert" hidden></p>
     <button id="tombol-masuk" class="utama">Masuk</button>
   </form>
@@ -98,6 +101,8 @@
       <button id="masuk-lagi" class="polos" hidden>Masukkan PIN</button>
     </div>
 
+    <button id="panduan" class="polos" hidden>Pasang di layar utama, supaya tampil penuh</button>
+
     <h2>Jadwal</h2>
     <div id="jadwal"></div>
 
@@ -112,7 +117,7 @@
       <li>Biarkan aplikasi terbuka sebentar sampai semua foto terkirim, terutama di iPhone.</li>
     </ul>
 
-    <p class="kaki">Masuk sebagai <b id="nama-saya"></b>. <button id="ganti" class="tautan">Ganti nama atau PIN</button> <button id="panduan" class="tautan">Pasang pintasan</button></p>
+    <p class="kaki">Masuk sebagai <b id="nama-saya"></b>. <button id="ganti" class="tautan">Ganti nama atau PIN</button></p>
   </div>
 </main>
 

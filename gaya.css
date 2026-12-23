@@ -42,6 +42,9 @@ button, .aksi { font: inherit; color: inherit; cursor: pointer; touch-action: ma
 
 label:not(.aksi) { display: block; margin: 16px 0 6px; }
 input:not([type=file]) { width: 100%; min-height: 52px; padding: 10px 14px; font: inherit; color: var(--teks); background: var(--panel); border: 1px solid #5a71a6; border-radius: 12px; }
+.isian-pin { position: relative; }
+.isian-pin input { padding-right: 100px; }
+#lihat-pin { position: absolute; right: 4px; top: 4px; bottom: 4px; min-width: 84px; border: 0; background: none; color: var(--emas); font-weight: 650; }
 .utama { display: block; width: 100%; min-height: 56px; margin-top: 20px; padding: 10px 20px; border: 0; border-radius: 14px; background: var(--emas); color: #1c1503; font-weight: 650; }
 .utama:disabled { opacity: .6; }
 .polos { min-height: 48px; margin-top: 8px; padding: 8px 18px; border: 1px solid #5a71a6; border-radius: 12px; background: none; }

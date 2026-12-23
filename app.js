@@ -79,11 +79,19 @@
     await Antrean.setel('galeri', galeri);
     await Antrean.setel('token', b.token);
     $('pin').value = '';
+    lihatPin(false);
     navigator.storage?.persist?.().catch(() => {});
     if (await Antrean.ambil('kamera-siap')) bukaBeranda();
     else langkah('langkah-kamera');
   };
+  function lihatPin(ya) {
+    $('pin').type = ya ? 'text' : 'password';
+    $('lihat-pin').textContent = ya ? 'Tutup' : 'Lihat';
+    $('lihat-pin').setAttribute('aria-pressed', String(ya));
+  }
+  $('lihat-pin').onclick = () => lihatPin($('pin').type === 'password');
   function bukaMasuk() {
+    lihatPin(false);
     $('nama').value = nama;
     galat('galat-masuk', '');
     langkah('langkah-masuk');
@@ -151,6 +159,7 @@
   function bukaBeranda() {
     $('nama-saya').textContent = nama;
     $('buka-galeri').href = galeri;
+    $('panduan').hidden = terpasang;
     berikutnya();
     layar('beranda');
     segarkan();
@@ -263,6 +272,13 @@
   let urutanBuka = 0;
   let pratinjau = '';
 
+  // Menyembunyikan bilah browser. Harus dipanggil langsung dari ketukan.
+  // Tidak didukung Safari iPhone; di sana layar penuh didapat lewat pintasan.
+  function layarPenuh() {
+    if (terpasang || document.fullscreenElement) return;
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+  }
+
   function hentikanKamera() {
     urutanBuka++;
     aliran?.getTracks().forEach((t) => t.stop());
@@ -347,6 +363,7 @@
   $('jepret').onclick = async () => {
     const v = $('video');
     if (!v.videoWidth || menyimpan >= 4) return;
+    layarPenuh();
     const waktu = Date.now();
     const kilat = $('kilat');
     kilat.classList.remove('nyala');
@@ -384,12 +401,14 @@
   };
 
   $('buka-kamera').onclick = () => {
+    layarPenuh();
     history.pushState({ kamera: true }, '');
     layar('kamera');
     segarkan();
     mulaiKamera();
   };
   function tutupKamera() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     hentikanKamera();
     bukaBeranda();
   }
