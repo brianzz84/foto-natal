@@ -1,7 +1,7 @@
 importScripts('config.js', 'antrean.js');
 
 // Naikkan bersama VERSI di app.js setiap kali ada perubahan.
-const VERSI = 5;
+const VERSI = 6;
 const CACHE = 'foto-natal-' + VERSI;
 const BERKAS = ['./', 'index.html', 'gaya.css', 'config.js', 'antrean.js', 'app.js',
   'manifest.webmanifest', 'ikon/malam.jpg', 'ikon/logo.png', 'ikon/ikon-192.png'];

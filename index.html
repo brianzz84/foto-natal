@@ -83,7 +83,7 @@
 <main id="beranda" class="layar" hidden>
   <header class="malam">
     <div class="kepala"><img src="ikon/logo.png" alt="" width="44"><span>Panitia Natal<br>Stasi St. Agustinus Menganti</span></div>
-    <h1>Perayaan<br>Natal 2026</h1>
+    <h1>Perayaan <br>Natal 2026</h1>
     <p id="berikut"></p>
   </header>
 
@@ -97,29 +97,39 @@
 
     <div id="status" class="status" role="status">
       <p id="status-teks"></p>
-      <button id="kirim-lagi" class="polos" hidden>Kirim sekarang</button>
+      <button id="kirim-lagi" class="polos" hidden>Kirim</button>
       <button id="masuk-lagi" class="polos" hidden>Masukkan PIN</button>
     </div>
 
-    <button id="panduan" class="polos" hidden>Pasang di layar utama, supaya tampil penuh</button>
-
-    <h2>Jadwal</h2>
-    <div id="jadwal"></div>
-
-    <h2>Tempat dan busana</h2>
-    <p>Gedung Serbaguna Mahardika, Oma Indah Menganti.</p>
-    <p>24 Des: atasan polos satu warna cerah. 25 Des: batik dan aksesori Natal.</p>
+    <div class="dua">
+      <button id="buka-jadwal" class="aksi tipis">Jadwal</button>
+      <button id="buka-tempat" class="aksi tipis">Tempat, busana</button>
+    </div>
 
     <h2>Supaya fotonya bagus</h2>
-    <ul>
-      <li>Untuk momen penting atau tempat redup, pakai kamera bawaan HP, lalu tekan <b>Unggah dari HP</b>.</li>
-      <li>Matikan lampu kilat dan suara HP selama misa.</li>
-      <li>Biarkan aplikasi terbuka sebentar sampai semua foto terkirim, terutama di iPhone.</li>
+    <ul class="tips">
+      <li>Momen penting: pakai kamera bawaan, lalu unggah.</li>
+      <li>Matikan lampu kilat dan suara selama misa.</li>
+      <li>Tunggu semua terkirim sebelum menutup.</li>
     </ul>
 
-    <p class="kaki">Masuk sebagai <b id="nama-saya"></b>. <button id="ganti" class="tautan">Ganti nama atau PIN</button><br>Versi <span id="versi"></span></p>
+    <p class="kaki"><span><b id="nama-saya"></b> <button id="ganti" class="tautan">Ganti</button></span> <button id="panduan" class="tautan" hidden>Pasang pintasan</button> <span>Versi <span id="versi"></span></span></p>
   </div>
 </main>
+
+<dialog id="modal-jadwal" aria-labelledby="judul-jadwal">
+  <div class="kepala-modal"><h2 id="judul-jadwal">Jadwal</h2><button class="polos tutup">Tutup</button></div>
+  <div id="jadwal"></div>
+</dialog>
+<dialog id="modal-tempat" aria-labelledby="judul-tempat">
+  <div class="kepala-modal"><h2 id="judul-tempat">Tempat dan busana</h2><button class="polos tutup">Tutup</button></div>
+  <h3>Tempat</h3>
+  <p>Gedung Serbaguna Mahardika, Oma Indah Menganti</p>
+  <h3>Busana, 24 Desember</h3>
+  <p>Atasan polos satu warna cerah</p>
+  <h3>Busana, 25 Desember</h3>
+  <p>Batik dan aksesori Natal</p>
+</dialog>
 
 <!-- Kamera -->
 <main id="kamera" hidden>

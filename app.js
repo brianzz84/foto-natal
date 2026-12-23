@@ -3,7 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const VERSI = 5; // naikkan bersama VERSI di sw.js
+  const VERSI = 6; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -147,10 +147,15 @@
       $('jadwal').append(d);
     }
   }
+  for (const nama of ['jadwal', 'tempat']) {
+    const m = $('modal-' + nama);
+    $('buka-' + nama).onclick = () => m.showModal();
+    m.onclick = (e) => { if (e.target === m || e.target.closest('.tutup')) m.close(); };
+  }
   function berikutnya() {
     const kini = Date.now();
     const b = [
-      [w('2026-12-23T23:59'), 'Hari ini persiapan tempat di GOR, mulai 17.00'],
+      [w('2026-12-23T23:59'), 'Hari ini: persiapan di GOR, mulai 17.00'],
       [w('2026-12-24T19:00'), 'Berikutnya: Misa Vigili, Kamis 24 Des, 19.00'],
       [w('2026-12-24T21:30'), 'Sedang berlangsung: Misa Vigili'],
       [w('2026-12-25T08:00'), 'Berikutnya: Misa Natal, Jumat 25 Des, 08.00'],
@@ -180,12 +185,12 @@
   async function segarkan() {
     const n = (await Antrean.semuaId()).length;
     const perluPin = n > 0 && sebab === 'pin';
-    let teks = 'Semua foto sudah tersimpan di Google Drive.';
+    let teks = 'Semua foto tersimpan di Drive.';
     if (n) {
       teks = `${n} foto belum terkirim. ` + (mengirim ? 'Sedang mengirim…' : {
-        jaringan: 'Menunggu sinyal, nanti dikirim sendiri.',
-        pin: 'PIN sudah berubah, masukkan PIN yang baru.'
-      }[sebab] || 'Akan dicoba lagi sebentar lagi.');
+        jaringan: 'Menunggu sinyal.',
+        pin: 'PIN sudah berubah.'
+      }[sebab] || 'Dicoba lagi sebentar lagi.');
     }
     $('status-teks').textContent = teks;
     $('status').classList.toggle('perlu', n > 0 && !mengirim);
@@ -505,7 +510,7 @@
   // Versi baru langsung dipakai, tetapi tidak saat sedang memotret, mengisi PIN, atau menyimpan foto.
   let adaVersiBaru = false;
   function muatUlangBilaAman() {
-    if (adaVersiBaru && !$('beranda').hidden && !menyimpan && !menyiapkan) location.reload();
+    if (adaVersiBaru && !$('beranda').hidden && !menyimpan && !menyiapkan && !document.querySelector('dialog[open]')) location.reload();
   }
   function pasangPembaruan() {
     const sw = navigator.serviceWorker;
