@@ -3,7 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const VERSI = 10; // naikkan bersama VERSI di sw.js
+  const VERSI = 11; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -186,13 +186,12 @@
   async function segarkan() {
     const n = (await Antrean.semuaId()).length;
     const perluPin = n > 0 && sebab === 'pin';
-    let teks = 'Semua foto tersimpan di Drive.';
-    if (n) {
-      teks = `${n} foto belum terkirim. ` + (mengirim ? 'Sedang mengirim…' : {
-        jaringan: 'Menunggu sinyal.',
-        pin: 'PIN sudah berubah.'
-      }[sebab] || 'Dicoba lagi sebentar lagi.');
-    }
+    let teks = '✓ Semua foto terkirim. Aplikasi boleh ditutup';
+    if (menyimpan || menyiapkan) teks = 'Menyimpan foto… jangan tutup aplikasi';
+    else if (n && mengirim) teks = `Mengirim ${n} foto… jangan tutup aplikasi`;
+    else if (n && sebab === 'jaringan') teks = `${n} foto menunggu sinyal. Foto aman di HP ini`;
+    else if (perluPin) teks = `${n} foto belum terkirim karena PIN berubah. Foto aman di HP ini`;
+    else if (n) teks = `${n} foto belum terkirim, segera dicoba lagi. Foto aman di HP ini`;
     $('status-teks').textContent = teks;
     $('status').classList.toggle('perlu', n > 0 && !mengirim);
     $('kirim-lagi').hidden = !n || mengirim || perluPin;
@@ -272,6 +271,7 @@
       } catch { gagal.push(f.name); }
     }
     menyiapkan = false;
+    segarkan();
     if (gagal.length) pesan(`${masuk} foto masuk antrean. ${gagal.length} tidak bisa: ${gagal.slice(0, 3).join(', ')}. Hanya foto di bawah 30 MB, dan memori HP harus cukup.`, 12000);
     else if (masuk) pesan(`${masuk} foto masuk antrean dan sedang dikirim.`);
   };
@@ -492,6 +492,7 @@
     } finally {
       k.width = k.height = 0; // iPhone membatasi memori kanvas
       menyimpan--;
+      segarkan();
       $('jepret').disabled = !aliran || menyimpan >= 4;
     }
   };
