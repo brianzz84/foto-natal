@@ -3,6 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const VERSI = 5; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -163,12 +164,14 @@
     $('panduan').hidden = terpasang;
     berikutnya();
     layar('beranda');
+    muatUlangBilaAman();
     segarkan();
     kirim();
   }
 
   // ---------- Antrean ----------
   let menyimpan = 0;
+  let menyiapkan = false;
   let mengirim = false;
   let sebab = '';
   let ulangTimer;
@@ -252,6 +255,7 @@
     e.target.value = '';
     let masuk = 0;
     const gagal = [];
+    menyiapkan = true;
     for (const [i, f] of daftar.entries()) {
       if (daftar.length > 1) pesan(`Menyiapkan foto ${i + 1} dari ${daftar.length}. Jangan tutup aplikasi.`, 60000);
       const jenis = Object.values(JENIS).includes(f.type) ? f.type : JENIS[f.name.split('.').pop().toLowerCase()];
@@ -261,6 +265,7 @@
         masuk++;
       } catch { gagal.push(f.name); }
     }
+    menyiapkan = false;
     if (gagal.length) pesan(`${masuk} foto masuk antrean. ${gagal.length} tidak bisa: ${gagal.slice(0, 3).join(', ')}. Hanya foto di bawah 30 MB, dan memori HP harus cukup.`, 12000);
     else if (masuk) pesan(`${masuk} foto masuk antrean dan sedang dikirim.`);
   };
@@ -316,7 +321,10 @@
     const rasio = lebar ? 16 / 9 : 9 / 16;
     const w = Math.min(W, H * rasio);
     const h = w / rasio;
-    Object.assign(v.style, { width: w + 'px', height: h + 'px', left: (W - w) / 2 + 'px', top: (H - h) / 2 + 'px' });
+    // Saat miring, gambar digeser ke kiri (di luar poni) supaya kolom tombol di kanan lega.
+    const aman = parseFloat(getComputedStyle($('kamera')).paddingLeft) || 0;
+    const kiri = W > H ? Math.min(aman, W - w) : (W - w) / 2;
+    Object.assign(v.style, { width: w + 'px', height: h + 'px', left: kiri + 'px', top: (H - h) / 2 + 'px' });
   }
   function layarBerputar() {
     putarTimer.forEach(clearTimeout);
@@ -493,9 +501,30 @@
     if (nama) { jeda = 10000; kirim(); }
   });
 
+  // ---------- Pembaruan ----------
+  // Versi baru langsung dipakai, tetapi tidak saat sedang memotret, mengisi PIN, atau menyimpan foto.
+  let adaVersiBaru = false;
+  function muatUlangBilaAman() {
+    if (adaVersiBaru && !$('beranda').hidden && !menyimpan && !menyiapkan) location.reload();
+  }
+  function pasangPembaruan() {
+    const sw = navigator.serviceWorker;
+    if (!sw) return;
+    const sudahAda = !!sw.controller;
+    sw.addEventListener('controllerchange', () => {
+      if (!sudahAda) return;
+      adaVersiBaru = true;
+      muatUlangBilaAman();
+    });
+    sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
+    }).catch(() => {});
+  }
+
   // ---------- Mulai ----------
   buatJadwal();
-  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  $('versi').textContent = VERSI;
+  pasangPembaruan();
   (async () => {
     try {
       nama = (await Antrean.ambil('nama')) || '';
