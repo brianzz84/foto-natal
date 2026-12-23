@@ -71,7 +71,7 @@ dialog h3 { margin: 14px 0 2px; font-size: 16px; color: var(--redup); font-weigh
 dialog .sesi h3 { color: var(--teks); font-weight: 650; }
 
 label:not(.aksi) { display: block; margin: 16px 0 6px; }
-input:not([type=file]) { width: 100%; min-height: 52px; padding: 10px 14px; font: inherit; color: var(--teks); background: var(--panel); border: 1px solid #5a71a6; border-radius: 12px; }
+input:not([type=file]):not([type=range]) { width: 100%; min-height: 52px; padding: 10px 14px; font: inherit; color: var(--teks); background: var(--panel); border: 1px solid #5a71a6; border-radius: 12px; }
 .isian-pin { position: relative; }
 .isian-pin input { padding-right: 100px; }
 #lihat-pin { position: absolute; right: 4px; top: 4px; bottom: 4px; min-width: 84px; border: 0; background: none; color: var(--emas); font-weight: 650; }
@@ -103,6 +103,10 @@ input:not([type=file]) { width: 100%; min-height: 52px; padding: 10px 14px; font
 #jepret:disabled { opacity: .4; }
 #terakhir { width: 56px; height: 56px; border-radius: 12px; background: #0009 center / cover; border: 1px solid #fff6; }
 #zoom { position: absolute; left: 0; right: 0; bottom: calc(128px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+.alat { display: flex; gap: 10px; }
+#terang { position: absolute; left: 0; right: 0; bottom: calc(190px + env(safe-area-inset-bottom)); width: min(340px, calc(100% - 32px)); margin: auto; padding: 0 6px 0 18px; display: flex; align-items: center; gap: 8px; border-radius: 26px; background: #000a; }
+#geser-terang { flex: 1; height: 52px; margin: 0; accent-color: var(--emas); touch-action: none; }
+#normal-terang { height: 44px; padding: 0 12px; border: 0; background: none; color: var(--emas); }
 #zoom button { pointer-events: auto; min-width: 48px; height: 48px; border: 0; border-radius: 24px; background: #0009; }
 #zoom button[aria-pressed=true] { background: var(--emas); color: #1c1503; }
 #kamera-galat { position: absolute; inset: 0; display: grid; align-content: center; padding: 28px; background: #000; text-align: center; }
@@ -110,6 +114,7 @@ input:not([type=file]) { width: 100%; min-height: 52px; padding: 10px 14px; font
   .bawah { left: auto; top: 0; bottom: 0; display: flex; align-items: center; padding-bottom: 14px; }
   .baris { grid-template-columns: auto; gap: 20px; justify-items: center; }
   .baris > :last-child { justify-self: center; }
+  #terang { bottom: calc(68px + env(safe-area-inset-bottom)); right: 120px; }
   #zoom { bottom: calc(10px + env(safe-area-inset-bottom)); right: 120px; }
   .atas { right: 120px; }
 }

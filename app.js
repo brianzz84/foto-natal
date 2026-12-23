@@ -3,7 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const VERSI = 6; // naikkan bersama VERSI di sw.js
+  const VERSI = 7; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -196,7 +196,7 @@
     $('status').classList.toggle('perlu', n > 0 && !mengirim);
     $('kirim-lagi').hidden = !n || mengirim || perluPin;
     $('masuk-lagi').hidden = !perluPin;
-    $('kamera-status').textContent = n ? `${n} belum terkirim` : 'Semua terkirim';
+    $('kamera-status').textContent = n ? `${n} antre` : 'Terkirim';
     return n;
   }
 
@@ -401,6 +401,40 @@
     } catch { /* tidak didukung */ }
   };
 
+  // ---------- Kecerahan ----------
+  let terang = 1;
+  function aturTerang(n) {
+    terang = n;
+    $('geser-terang').value = n;
+    $('video').style.filter = n === 1 ? '' : `brightness(${n})`;
+    $('buka-terang').setAttribute('aria-pressed', String(n !== 1));
+  }
+  $('geser-terang').oninput = (e) => aturTerang(Number(e.target.value));
+  $('normal-terang').onclick = () => aturTerang(1);
+  $('buka-terang').onclick = () => {
+    $('terang').hidden = !$('terang').hidden;
+    $('buka-terang').setAttribute('aria-expanded', String(!$('terang').hidden));
+  };
+  // Safari tidak mendukung filter pada kanvas, jadi hasil yang sama dengan brightness()
+  // dibuat dengan menumpuk gambar pada dirinya sendiri, atau dengan lapisan hitam.
+  function terangkan(k, c, n) {
+    if (n === 1) return;
+    c.save();
+    try {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      if (n > 1) {
+        c.globalCompositeOperation = 'lighter';
+        c.globalAlpha = Math.min(n - 1, 1);
+        c.drawImage(k, 0, 0);
+      } else {
+        c.globalAlpha = 1 - n;
+        c.fillStyle = '#000';
+        c.fillRect(0, 0, k.width, k.height);
+      }
+    } catch { /* foto asli tetap dipakai */ }
+    c.restore();
+  }
+
   // HP dimiringkan sementara rotasi layar terkunci: foto ditegakkan memakai sensor.
   if (!ios) {
     addEventListener('devicemotion', (e) => {
@@ -442,6 +476,7 @@
       c.translate(k.width / 2, k.height / 2);
       c.rotate(-p * Math.PI / 180);
       c.drawImage(v, -v.videoWidth / 2, -v.videoHeight / 2);
+      terangkan(k, c, terang);
       const blob = await new Promise((ok) => k.toBlob(ok, 'image/jpeg', 0.92));
       if (!blob) throw new Error('Foto kosong');
       await masukkan({ blob, jenis: 'image/jpeg', waktu });

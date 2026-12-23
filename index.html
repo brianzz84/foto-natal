@@ -23,6 +23,7 @@
   <symbol id="i-unggah" viewBox="0 0 24 24"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M4 16.5V19h16v-2.5"/></symbol>
   <symbol id="i-balik" viewBox="0 0 24 24"><path d="M4.5 10A8 8 0 0 1 19 8m.5-4v4.5H15M19.5 14A8 8 0 0 1 5 16m-.5 4v-4.5H9"/></symbol>
   <symbol id="i-senter" viewBox="0 0 24 24"><path d="M13 3 6 13.5h5L10.5 21 18 10.5h-5z"/></symbol>
+  <symbol id="i-terang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
   <symbol id="i-tutup" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
 </svg>
 
@@ -138,9 +139,14 @@
   <div class="atas">
     <button id="tutup-kamera" class="bulat" aria-label="Kembali ke beranda"><svg><use href="#i-tutup"/></svg></button>
     <span id="kamera-status" role="status"></span>
-    <button id="senter" class="bulat" aria-label="Senter" aria-pressed="false" hidden><svg><use href="#i-senter"/></svg></button>
+    <span class="alat"><button id="buka-terang" class="bulat" aria-label="Kecerahan" aria-pressed="false" aria-expanded="false" aria-controls="terang"><svg><use href="#i-terang"/></svg></button>
+    <button id="senter" class="bulat" aria-label="Senter" aria-pressed="false" hidden><svg><use href="#i-senter"/></svg></button></span>
   </div>
   <div id="kamera-galat" hidden><p></p><button id="coba-kamera" class="utama">Coba lagi</button></div>
+  <div id="terang" hidden>
+    <input id="geser-terang" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Kecerahan foto">
+    <button id="normal-terang">Normal</button>
+  </div>
   <div id="zoom" hidden></div>
   <div class="bawah">
     <div class="baris">
