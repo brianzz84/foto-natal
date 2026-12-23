@@ -12,6 +12,7 @@
   // ---------- Layar ----------
   function layar(id) {
     for (const l of ['awal', 'beranda', 'kamera']) $(l).hidden = l !== id;
+    document.documentElement.classList.toggle('memotret', id === 'kamera');
     scrollTo(0, 0);
   }
   function langkah(id) {
@@ -271,6 +272,7 @@
   let jagaLayar = null;
   let urutanBuka = 0;
   let pratinjau = '';
+  let lepasTimer;
 
   // Menyembunyikan bilah browser. Harus dipanggil langsung dari ketukan.
   // Tidak didukung Safari iPhone; di sana layar penuh didapat lewat pintasan.
@@ -280,14 +282,54 @@
   }
 
   function hentikanKamera() {
+    clearTimeout(lepasTimer);
     urutanBuka++;
     aliran?.getTracks().forEach((t) => t.stop());
     aliran = null;
     $('video').srcObject = null;
     $('jepret').disabled = true;
+    jagaMati();
+  }
+  function jagaMenyala() {
+    jagaMati();
+    navigator.wakeLock?.request('screen').then((k) => { jagaLayar = k; }).catch(() => {});
+  }
+  function jagaMati() {
     jagaLayar?.release().catch(() => {});
     jagaLayar = null;
   }
+
+  // ---------- Bingkai 16:9 ----------
+  // Ukuran dihitung sendiri: setelah HP diputar, iPhone sempat memberi ukuran layar dan
+  // video yang lama, sehingga tata letak CSS saja bisa tertinggal di posisi sebelumnya.
+  let putarSampai = 0;
+  let putarTimer = [];
+  const videoLebar = () => $('video').videoWidth >= $('video').videoHeight;
+  function tataKamera() {
+    if ($('kamera').hidden) return;
+    scrollTo(0, 0);
+    const W = innerWidth, H = innerHeight;
+    Object.assign($('kamera').style, { width: W + 'px', height: H + 'px' });
+    const v = $('video');
+    // Selama video belum menyusul arah layar, bingkai sudah memakai arah layar yang baru.
+    const lebar = Date.now() < putarSampai || !v.videoWidth ? W > H : videoLebar();
+    const rasio = lebar ? 16 / 9 : 9 / 16;
+    const w = Math.min(W, H * rasio);
+    const h = w / rasio;
+    Object.assign(v.style, { width: w + 'px', height: h + 'px', left: (W - w) / 2 + 'px', top: (H - h) / 2 + 'px' });
+  }
+  function layarBerputar() {
+    putarTimer.forEach(clearTimeout);
+    putarSampai = Date.now() + 1500;
+    putarTimer = [0, 100, 250, 500, 900, 1600].map((ms) => setTimeout(tataKamera, ms));
+    putarTimer.push(setTimeout(() => {
+      const hpSentuh = navigator.maxTouchPoints > 0;
+      if (hpSentuh && !$('kamera').hidden && aliran && videoLebar() !== innerWidth > innerHeight) mulaiKamera();
+    }, 1700));
+  }
+  addEventListener('orientationchange', layarBerputar);
+  addEventListener('resize', tataKamera);
+  $('video').addEventListener('resize', tataKamera);
 
   async function mulaiKamera() {
     hentikanKamera();
@@ -296,19 +338,20 @@
     try {
       const s = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: arah }, width: { ideal: 2560 }, height: { ideal: 1920 } }
+        video: { facingMode: { ideal: arah }, width: { ideal: 2560 }, height: { ideal: 1440 } }
       });
       if (urutan !== urutanBuka) return s.getTracks().forEach((t) => t.stop());
       aliran = s;
       const v = $('video');
       v.srcObject = s;
       await v.play();
+      tataKamera();
       const jalur = s.getVideoTracks()[0];
       jalur.onended = () => { if (!document.hidden && !$('kamera').hidden) mulaiKamera(); };
       v.classList.toggle('depan', jalur.getSettings().facingMode === 'user');
       siapkanAlat(jalur);
       $('jepret').disabled = false;
-      navigator.wakeLock?.request('screen').then((k) => { jagaLayar = k; }).catch(() => {});
+      jagaMenyala();
     } catch (err) {
       if (urutan !== urutanBuka) return;
       $('kamera-galat').firstElementChild.textContent = pesanKamera(err);
@@ -376,8 +419,12 @@
     try {
       const p = putaran();
       const miring = p === 90 || p === 270;
-      k.width = miring ? v.videoHeight : v.videoWidth;
-      k.height = miring ? v.videoWidth : v.videoHeight;
+      // Dipotong 16:9 persis seperti yang terlihat di layar.
+      const rasio = videoLebar() ? 16 / 9 : 9 / 16;
+      const pw = Math.round(Math.min(v.videoWidth, v.videoHeight * rasio));
+      const ph = Math.round(Math.min(v.videoHeight, v.videoWidth / rasio));
+      k.width = miring ? ph : pw;
+      k.height = miring ? pw : ph;
       const c = k.getContext('2d');
       c.translate(k.width / 2, k.height / 2);
       c.rotate(-p * Math.PI / 180);
@@ -404,12 +451,27 @@
     layarPenuh();
     history.pushState({ kamera: true }, '');
     layar('kamera');
+    tataKamera();
     segarkan();
-    mulaiKamera();
+    lanjutkanKamera();
   };
+  // iPhone bisa bertanya izin lagi setiap kamera dibuka ulang, jadi aliran yang masih hidup dipakai lagi.
+  function lanjutkanKamera() {
+    clearTimeout(lepasTimer);
+    const jalur = aliran?.getVideoTracks()[0];
+    if (!jalur || jalur.readyState !== 'live') return mulaiKamera();
+    jagaMenyala();
+    tataKamera();
+    $('video').play().catch(() => {});
+    setTimeout(() => {
+      if (jalur.muted && !document.hidden && !$('kamera').hidden && aliran?.getVideoTracks()[0] === jalur) mulaiKamera();
+    }, 2000);
+  }
   function tutupKamera() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    hentikanKamera();
+    jagaMati();
+    if (ios) lepasTimer = setTimeout(hentikanKamera, 180000);
+    else hentikanKamera();
     bukaBeranda();
   }
   $('tutup-kamera').onclick = () => history.back();
@@ -423,10 +485,10 @@
   document.addEventListener('visibilitychange', () => {
     const diKamera = !$('kamera').hidden;
     if (document.hidden) {
-      if (diKamera) hentikanKamera();
+      if (diKamera && !ios) hentikanKamera();
       return;
     }
-    if (diKamera) mulaiKamera();
+    if (diKamera) lanjutkanKamera();
     berikutnya();
     if (nama) { jeda = 10000; kirim(); }
   });

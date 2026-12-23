@@ -1,6 +1,6 @@
 importScripts('config.js', 'antrean.js');
 
-const CACHE = 'foto-natal-1';
+const CACHE = 'foto-natal-2';
 const BERKAS = ['./', 'index.html', 'gaya.css', 'config.js', 'antrean.js', 'app.js',
   'manifest.webmanifest', 'ikon/malam.jpg', 'ikon/logo.png', 'ikon/ikon-192.png'];
 
