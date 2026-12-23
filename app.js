@@ -3,7 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const VERSI = 11; // naikkan bersama VERSI di sw.js
+  const VERSI = 12; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -63,11 +63,17 @@
     if (!self.PENERIMA) return galat('galat-masuk', 'Aplikasi belum tersambung ke Google Drive.');
     galat('galat-masuk', '');
     $('tombol-masuk').disabled = true;
-    $('tombol-masuk').textContent = 'Memeriksa PIN…';
+    $('tombol-masuk').textContent = 'Menyambungkan…';
     const b = await Antrean.panggil({ aksi: 'masuk', pin: $('pin').value.trim() });
     $('tombol-masuk').disabled = false;
-    $('tombol-masuk').textContent = 'Masuk';
+    $('tombol-masuk').textContent = 'Mulai';
     if (!b.ok) {
+      // Penerima bisa diatur dengan atau tanpa PIN. Kolomnya baru muncul bila memang diminta.
+      if (b.kode === 'pin' && $('kotak-pin').hidden) {
+        $('kotak-pin').hidden = false;
+        $('pin').focus();
+        return galat('galat-masuk', 'Masukkan PIN panitia.');
+      }
       return galat('galat-masuk', {
         pin: 'PIN salah. Tanyakan PIN ke sie dokumentasi.',
         terkunci: 'Terlalu banyak PIN salah. Coba lagi 10 menit lagi.',
@@ -94,6 +100,7 @@
   $('lihat-pin').onclick = () => lihatPin($('pin').type === 'password');
   function bukaMasuk() {
     lihatPin(false);
+    $('kotak-pin').hidden = true;
     $('nama').value = nama;
     galat('galat-masuk', '');
     langkah('langkah-masuk');
@@ -594,6 +601,7 @@
   function bukaGaleri() {
     layar('galeri');
     $('galeri-drive').href = galeri;
+    $('galeri-drive').hidden = !galeri;
     pilihSesi(sesiSekarang());
   }
 
@@ -714,7 +722,12 @@
   }
 
   $('buka-galeri').onclick = (e) => {
-    if (!adaGaleri) return; // penerima lama: tautan membuka Google Drive
+    if (!adaGaleri && galeri) return; // penerima lama: tautan membuka Google Drive
+    if (!adaGaleri) {
+      e.preventDefault();
+      cekFitur();
+      return pesan('Galeri sedang disiapkan. Coba lagi beberapa detik lagi.');
+    }
     e.preventDefault();
     history.pushState({ galeri: true }, '');
     bukaGaleri();
@@ -740,7 +753,7 @@
   });
 
   // ---------- Pembaruan ----------
-  // Versi baru langsung dipakai, tetapi tidak saat sedang memotret, mengisi PIN, atau menyimpan foto.
+  // Versi baru langsung dipakai, tetapi tidak saat sedang memotret, mengisi nama, atau menyimpan foto.
   let adaVersiBaru = false;
   function muatUlangBilaAman() {
     if (adaVersiBaru && !$('beranda').hidden && !menyimpan && !menyiapkan && !document.querySelector('dialog[open]')) location.reload();

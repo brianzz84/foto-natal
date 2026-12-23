@@ -43,7 +43,7 @@
         <li>Buka halaman ini di <b>Safari</b>.</li>
         <li>Tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
         <li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li>
-        <li>Buka <b>Foto Natal</b> dari layar utama dan masuk di sana.</li>
+        <li>Buka <b>Foto Natal</b> dari layar utama dan isi nama di sana.</li>
       </ol>
     </div>
     <div id="pasang-android" hidden>
@@ -59,16 +59,18 @@
   </section>
 
   <form id="langkah-masuk" class="isi" hidden>
-    <h2>Masuk sebagai panitia</h2>
-    <label for="nama">Nama Anda</label>
-    <input id="nama" autocomplete="name" maxlength="40" required placeholder="Nama yang tertulis di foto">
+    <h2>Siapa nama Anda?</h2>
+    <label for="nama">Nama ini tertulis di setiap foto</label>
+    <input id="nama" autocomplete="name" maxlength="40" required placeholder="Contoh: Rizky">
+    <div id="kotak-pin" hidden>
     <label for="pin">PIN panitia</label>
     <div class="isian-pin">
-      <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
       <button id="lihat-pin" type="button" aria-pressed="false">Lihat</button>
     </div>
+    </div>
     <p id="galat-masuk" class="galat" role="alert" hidden></p>
-    <button id="tombol-masuk" class="utama">Masuk</button>
+    <button id="tombol-masuk" class="utama">Mulai</button>
   </form>
 
   <section id="langkah-kamera" class="isi" hidden>

@@ -2,11 +2,11 @@
  * Penerima foto panitia Natal Stasi St. Agustinus 2026.
  * Dipasang di script.google.com pada akun pemilik folder Drive.
  *
- * Sebelum dipasang: ganti PIN di bawah (minimal 6 angka), lalu jalankan
- * fungsi "siapkan" satu kali untuk memberi izin Drive.
+ * PIN kosong berarti panitia cukup mengisi nama. Untuk memakai PIN lagi, isi minimal
+ * 6 angka di antara tanda kutip, lalu pasang sebagai versi baru.
  * PIN dan ID folder asli hanya ditulis di script.google.com, jangan di GitHub.
  */
-const PIN = 'GANTI';
+const PIN = '';
 const FOLDER_ID = 'GANTI_ID_FOLDER';
 
 const ZONA = 'Asia/Jakarta';
@@ -27,7 +27,7 @@ const LAINNYA = 'Lainnya';
 
 /** Jalankan sekali dari editor. Menguji izin tulis dan menyiapkan folder. */
 function siapkan() {
-  if (!pinSiap_()) throw new Error('Ganti dulu PIN di baris atas, minimal 6 angka.');
+  if (!pinSiap_()) throw new Error('PIN di baris atas harus kosong atau minimal 6 angka.');
   rahasia_();
   const folder = DriveApp.getFolderById(FOLDER_ID);
   ['23', '24', '25'].forEach(function (t) {
@@ -56,6 +56,7 @@ function doPost(e) {
 
 function masuk_(d) {
   if (!pinSiap_()) return { ok: false, kode: 'belum-siap' };
+  if (!PIN) return { ok: true, token: token_(), galeri: tautanFolder_() };
   const cache = CacheService.getScriptCache();
   const salah = Number(cache.get('salah') || 0);
   if (salah >= SALAH_MAKS) return { ok: false, kode: 'terkunci' };
@@ -66,8 +67,14 @@ function masuk_(d) {
   return {
     ok: true,
     token: token_(),
-    galeri: 'https://drive.google.com/drive/folders/' + FOLDER_ID
+    galeri: tautanFolder_()
   };
+}
+
+/** Tautan folder tidak dibagikan selama pemegang tautan masih bisa mengedit atau menghapus isinya. */
+function tautanFolder_() {
+  const izin = DriveApp.getFolderById(FOLDER_ID).getSharingPermission();
+  return izin === DriveApp.Permission.EDIT ? '' : 'https://drive.google.com/drive/folders/' + FOLDER_ID;
 }
 
 /**
@@ -173,7 +180,7 @@ function folderSesi_(waktu) {
   }
 }
 
-function pinSiap_() { return /^\d{6,}$/.test(PIN); }
+function pinSiap_() { return PIN === '' || /^\d{6,}$/.test(PIN); }
 
 function rahasia_() {
   const props = PropertiesService.getScriptProperties();
@@ -187,10 +194,10 @@ function rahasia_() {
 
 /** Token berubah bila PIN diganti, sehingga PIN lama langsung tidak berlaku. */
 function token_() {
-  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(PIN, rahasia_()));
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(PIN || 'tanpa-pin', rahasia_()));
 }
 
-function tokenBenar_(t) { return pinSiap_() && String(t || '') === token_(); }
+function tokenBenar_(t) { return pinSiap_() && (!PIN || String(t || '') === token_()); }
 
 function balas_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
