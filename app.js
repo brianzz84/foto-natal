@@ -3,7 +3,7 @@
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const VERSI = 12; // naikkan bersama VERSI di sw.js
+  const VERSI = 13; // naikkan bersama VERSI di sw.js
   const UKURAN_MAKS = 30 * 1024 * 1024;
 
   let nama = '';
@@ -352,15 +352,34 @@
   addEventListener('resize', tataKamera);
   $('video').addEventListener('resize', tataKamera);
 
+  // Dicoba dari yang terbesar. HP yang tidak sanggup 4K memberi resolusi tertingginya sendiri;
+  // bila kamera menolak menyala, dicoba ukuran berikutnya.
+  const UKURAN_KAMERA = [[3840, 2160], [2560, 1440], [1280, 720]];
+  let ukuranMulai = navigator.deviceMemory < 4 ? 1 : 0; // hanya dilaporkan Android
+  async function bukaAliran() {
+    for (let i = ukuranMulai; ; i++) {
+      const [width, height] = UKURAN_KAMERA[i];
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: arah }, width: { ideal: width }, height: { ideal: height } }
+        });
+        ukuranMulai = i;
+        return s;
+      } catch (err) {
+        if (['NotAllowedError', 'NotFoundError'].includes(err.name) || i === UKURAN_KAMERA.length - 1) throw err;
+      }
+    }
+  }
+  // Foto 4K butuh sekitar 33 MB memori saat diproses, jadi yang bersamaan dibatasi.
+  const antreMaks = () => ($('video').videoWidth * $('video').videoHeight > 5e6 ? 2 : 4);
+
   async function mulaiKamera() {
     hentikanKamera();
     const urutan = urutanBuka;
     $('kamera-galat').hidden = true;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: arah }, width: { ideal: 2560 }, height: { ideal: 1440 } }
-      });
+      const s = await bukaAliran();
       if (urutan !== urutanBuka) return s.getTracks().forEach((t) => t.stop());
       aliran = s;
       const v = $('video');
@@ -460,7 +479,7 @@
 
   $('jepret').onclick = async () => {
     const v = $('video');
-    if (!v.videoWidth || menyimpan >= 4) return;
+    if (!v.videoWidth || menyimpan >= antreMaks()) return;
     layarPenuh();
     const waktu = Date.now();
     const kilat = $('kilat');
@@ -469,7 +488,7 @@
     kilat.classList.add('nyala');
     navigator.vibrate?.(25);
     menyimpan++;
-    $('jepret').disabled = menyimpan >= 4;
+    $('jepret').disabled = menyimpan >= antreMaks();
     const k = document.createElement('canvas');
     try {
       const p = putaran();
@@ -485,7 +504,7 @@
       c.rotate(-p * Math.PI / 180);
       c.drawImage(v, -v.videoWidth / 2, -v.videoHeight / 2);
       terangkan(k, c, terang);
-      const blob = await new Promise((ok) => k.toBlob(ok, 'image/jpeg', 0.92));
+      const blob = await new Promise((ok) => k.toBlob(ok, 'image/jpeg', 0.9));
       if (!blob) throw new Error('Foto kosong');
       await masukkan({ blob, jenis: 'image/jpeg', waktu });
       const kecil = document.createElement('canvas');
@@ -500,7 +519,7 @@
       k.width = k.height = 0; // iPhone membatasi memori kanvas
       menyimpan--;
       segarkan();
-      $('jepret').disabled = !aliran || menyimpan >= 4;
+      $('jepret').disabled = !aliran || menyimpan >= antreMaks();
     }
   };
 
