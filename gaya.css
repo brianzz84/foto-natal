@@ -9,6 +9,8 @@ p { margin: 0 0 10px; }
 ol, ul { padding-left: 1.3em; margin: 8px 0 16px; }
 li { margin-bottom: 8px; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; width: 30px; height: 30px; flex: none; }
+/* Safari memberi tombol jarak dalam bawaan yang menggeser ikon, jadi dinolkan. */
+button { margin: 0; padding: 0; -webkit-appearance: none; appearance: none; }
 button, .aksi { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible, #berkas:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
@@ -95,7 +97,8 @@ input:not([type=file]):not([type=range]) { width: 100%; min-height: 52px; paddin
 .bawah { bottom: 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .baris { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .baris > :last-child { justify-self: end; }
-.bulat { display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #0009; }
+.bulat { display: grid; place-items: center; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: #2b2f38cc; line-height: 0; }
+.bulat svg { display: block; width: 26px; height: 26px; }
 .bulat[aria-pressed=true] { background: var(--emas); color: #1c1503; }
 #kamera-status { padding: 6px 14px; border-radius: 20px; background: #0009; font-size: 15px; text-align: center; }
 #jepret { width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: #fff; background-clip: content-box; padding: 5px; }
@@ -107,7 +110,7 @@ input:not([type=file]):not([type=range]) { width: 100%; min-height: 52px; paddin
 #terang { position: absolute; left: 0; right: 0; bottom: calc(190px + env(safe-area-inset-bottom)); width: min(340px, calc(100% - 32px)); margin: auto; padding: 0 6px 0 18px; display: flex; align-items: center; gap: 8px; border-radius: 26px; background: #000a; }
 #geser-terang { flex: 1; height: 52px; margin: 0; accent-color: var(--emas); touch-action: none; }
 #normal-terang { height: 44px; padding: 0 12px; border: 0; background: none; color: var(--emas); }
-#zoom button { pointer-events: auto; min-width: 48px; height: 48px; border: 0; border-radius: 24px; background: #0009; }
+#zoom button { pointer-events: auto; width: 48px; height: 48px; border: 0; border-radius: 24px; background: #2b2f38cc; }
 #zoom button[aria-pressed=true] { background: var(--emas); color: #1c1503; }
 #kamera-galat { position: absolute; inset: 0; display: grid; align-content: center; padding: 28px; background: #000; text-align: center; }
 @media (orientation: landscape) and (max-height: 520px) {
