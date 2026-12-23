@@ -1,0 +1,163 @@
+/**
+ * Penerima foto panitia Natal Stasi St. Agustinus 2026.
+ * Dipasang di script.google.com pada akun pemilik folder Drive.
+ *
+ * Sebelum dipasang: ganti PIN di bawah (minimal 6 angka), lalu jalankan
+ * fungsi "siapkan" satu kali untuk memberi izin Drive.
+ * PIN dan ID folder asli hanya ditulis di script.google.com, jangan di GitHub.
+ */
+const PIN = 'GANTI';
+const FOLDER_ID = 'GANTI_ID_FOLDER';
+
+const ZONA = 'Asia/Jakarta';
+const UKURAN_MAKS = 30 * 1024 * 1024;
+const SALAH_MAKS = 40; // percobaan PIN salah per 10 menit
+const EKSTENSI = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
+  'image/heic': 'heic', 'image/heif': 'heif'
+};
+
+/** Jalankan sekali dari editor. Menguji izin tulis dan menyiapkan folder. */
+function siapkan() {
+  if (!pinSiap_()) throw new Error('Ganti dulu PIN di baris atas, minimal 6 angka.');
+  rahasia_();
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+  ['23', '24', '25'].forEach(function (t) {
+    folderSesi_(new Date('2026-12-' + t + 'T12:00:00+07:00'));
+  });
+  Logger.log('SIAP. Foto akan masuk ke folder "' + folder.getName() + '".');
+}
+
+function doGet() {
+  return balas_({ ok: true, layanan: 'foto-natal', siap: pinSiap_() });
+}
+
+function doPost(e) {
+  try {
+    const d = JSON.parse(e.postData.contents);
+    if (d.aksi === 'masuk') return balas_(masuk_(d));
+    if (!tokenBenar_(d.token)) return balas_({ ok: false, kode: 'pin' });
+    if (d.aksi === 'simpan') return balas_(simpan_(d));
+    return balas_({ ok: false, kode: 'aksi' });
+  } catch (err) {
+    console.error(err);
+    return balas_({ ok: false, kode: 'gagal', pesan: String(err && err.message || err) });
+  }
+}
+
+function masuk_(d) {
+  if (!pinSiap_()) return { ok: false, kode: 'belum-siap' };
+  const cache = CacheService.getScriptCache();
+  const salah = Number(cache.get('salah') || 0);
+  if (salah >= SALAH_MAKS) return { ok: false, kode: 'terkunci' };
+  if (String(d.pin || '').trim() !== PIN) {
+    cache.put('salah', String(salah + 1), 600);
+    return { ok: false, kode: 'pin' };
+  }
+  return {
+    ok: true,
+    token: token_(),
+    galeri: 'https://drive.google.com/drive/folders/' + FOLDER_ID
+  };
+}
+
+/**
+ * Menyimpan satu foto. Aman dikirim ulang: id yang sama tidak membuat
+ * berkas ganda. "ukuran" pada balasan adalah ukuran nyata di Drive.
+ */
+function simpan_(d) {
+  const id = String(d.id || '');
+  if (!/^[a-z0-9]{12,40}$/.test(id)) return { ok: false, kode: 'data' };
+  const jenis = String(d.jenis || '');
+  if (!EKSTENSI[jenis]) return { ok: false, kode: 'jenis' };
+  const isi = String(d.isi || '');
+  if (!isi || isi.length * 0.75 > UKURAN_MAKS) return { ok: false, kode: 'ukuran' };
+
+  const waktu = new Date(Number(d.waktu));
+  if (isNaN(waktu.getTime())) return { ok: false, kode: 'data' };
+
+  const cache = CacheService.getScriptCache();
+  const kunci = 'f_' + id;
+  // Kunci singkat agar dua kiriman dengan id sama tidak berjalan bersamaan.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (cache.get(kunci)) return { ok: false, kode: 'tunggu' };
+    cache.put(kunci, '1', 420);
+  } finally {
+    lock.releaseLock();
+  }
+
+  try {
+    const nama = String(d.nama || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 40) || 'Tanpa nama';
+    const judul = Utilities.formatDate(waktu, ZONA, 'yyyy-MM-dd HH.mm.ss') +
+      ' ' + nama + ' ' + id.slice(-12) + '.' + EKSTENSI[jenis];
+    const folder = folderSesi_(waktu);
+
+    const ada = folder.getFilesByName(judul);
+    if (ada.hasNext()) return { ok: true, ukuran: ada.next().getSize() };
+
+    const blob = Utilities.newBlob(Utilities.base64Decode(isi), jenis, judul);
+    return { ok: true, ukuran: folder.createFile(blob).getSize() };
+  } finally {
+    cache.remove(kunci);
+  }
+}
+
+/** Foto lewat tengah malam sampai pukul 04.00 ikut sesi hari sebelumnya. */
+function namaSesi_(waktu) {
+  const geser = new Date(waktu.getTime() - 4 * 3600 * 1000);
+  const hari = Utilities.formatDate(geser, ZONA, 'yyyy-MM-dd');
+  return {
+    '2026-12-23': '1. Persiapan, 23 Des',
+    '2026-12-24': '2. Misa Vigili, 24 Des',
+    '2026-12-25': '3. Misa Natal, 25 Des'
+  }[hari] || 'Lainnya';
+}
+
+function folderSesi_(waktu) {
+  const nama = namaSesi_(waktu);
+  const props = PropertiesService.getScriptProperties();
+  const kunci = 'folder_' + FOLDER_ID + '_' + nama;
+  const tersimpan = props.getProperty(kunci);
+  if (tersimpan) {
+    try {
+      const f = DriveApp.getFolderById(tersimpan);
+      if (!f.isTrashed()) return f;
+    } catch (err) { /* folder dihapus, buat lagi */ }
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const induk = DriveApp.getFolderById(FOLDER_ID);
+    const ada = induk.getFoldersByName(nama);
+    const folder = ada.hasNext() ? ada.next() : induk.createFolder(nama);
+    props.setProperty(kunci, folder.getId());
+    return folder;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function pinSiap_() { return /^\d{6,}$/.test(PIN); }
+
+function rahasia_() {
+  const props = PropertiesService.getScriptProperties();
+  let r = props.getProperty('RAHASIA');
+  if (!r) {
+    r = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('RAHASIA', r);
+  }
+  return r;
+}
+
+/** Token berubah bila PIN diganti, sehingga PIN lama langsung tidak berlaku. */
+function token_() {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(PIN, rahasia_()));
+}
+
+function tokenBenar_(t) { return pinSiap_() && String(t || '') === token_(); }
+
+function balas_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}

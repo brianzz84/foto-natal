@@ -1,0 +1,431 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const UKURAN_MAKS = 30 * 1024 * 1024;
+
+  let nama = '';
+  let galeri = '';
+  let undanganPasang = null;
+
+  // ---------- Layar ----------
+  function layar(id) {
+    for (const l of ['awal', 'beranda', 'kamera']) $(l).hidden = l !== id;
+    scrollTo(0, 0);
+  }
+  function langkah(id) {
+    layar('awal');
+    for (const l of ['langkah-pasang', 'langkah-masuk', 'langkah-kamera']) $(l).hidden = l !== id;
+  }
+  let pesanTimer;
+  function pesan(teks, lama = 5000) {
+    $('pesan').textContent = teks;
+    $('pesan').hidden = false;
+    clearTimeout(pesanTimer);
+    pesanTimer = setTimeout(() => { $('pesan').hidden = true; }, lama);
+  }
+  function galat(id, teks) {
+    $(id).textContent = teks;
+    $(id).hidden = !teks;
+  }
+
+  // ---------- Pintasan ----------
+  let sesudahPasang = () => {};
+  function bukaPasang(lanjut) {
+    sesudahPasang = lanjut;
+    $('pasang-ios').hidden = !ios;
+    $('pasang-android').hidden = ios || !undanganPasang;
+    $('pasang-manual').hidden = ios || !!undanganPasang;
+    langkah('langkah-pasang');
+  }
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    undanganPasang = e;
+    if (!$('langkah-pasang').hidden) bukaPasang(sesudahPasang);
+  });
+  $('tombol-pasang').onclick = async () => {
+    const u = undanganPasang;
+    undanganPasang = null;
+    if (u) { u.prompt(); await u.userChoice; }
+    sesudahPasang();
+  };
+  $('lewati-pasang').onclick = () => sesudahPasang();
+  $('panduan').onclick = () => bukaPasang(bukaBeranda);
+
+  // ---------- Masuk ----------
+  $('langkah-masuk').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = $('nama').value.trim();
+    if (!n) return galat('galat-masuk', 'Isi nama Anda dulu.');
+    if (!self.PENERIMA) return galat('galat-masuk', 'Aplikasi belum tersambung ke Google Drive.');
+    galat('galat-masuk', '');
+    $('tombol-masuk').disabled = true;
+    $('tombol-masuk').textContent = 'Memeriksa PIN…';
+    const b = await Antrean.panggil({ aksi: 'masuk', pin: $('pin').value.trim() });
+    $('tombol-masuk').disabled = false;
+    $('tombol-masuk').textContent = 'Masuk';
+    if (!b.ok) {
+      return galat('galat-masuk', {
+        pin: 'PIN salah. Tanyakan PIN ke sie dokumentasi.',
+        terkunci: 'Terlalu banyak PIN salah. Coba lagi 10 menit lagi.',
+        jaringan: 'Tidak ada sambungan. Periksa sinyal, lalu coba lagi.',
+        'belum-siap': 'PIN belum diatur di penerima foto.'
+      }[b.kode] || 'Penerima foto sedang bermasalah. Coba lagi sebentar.');
+    }
+    nama = n;
+    galeri = b.galeri;
+    await Antrean.setel('nama', nama);
+    await Antrean.setel('galeri', galeri);
+    await Antrean.setel('token', b.token);
+    $('pin').value = '';
+    navigator.storage?.persist?.().catch(() => {});
+    if (await Antrean.ambil('kamera-siap')) bukaBeranda();
+    else langkah('langkah-kamera');
+  };
+  function bukaMasuk() {
+    $('nama').value = nama;
+    galat('galat-masuk', '');
+    langkah('langkah-masuk');
+  }
+  $('ganti').onclick = bukaMasuk;
+  $('masuk-lagi').onclick = bukaMasuk;
+
+  // ---------- Izin kamera ----------
+  const pesanKamera = (err) => ({
+    NotAllowedError: 'Kamera belum diizinkan. Buka pengaturan situs di browser, izinkan Kamera, lalu coba lagi.',
+    NotFoundError: 'Kamera tidak ditemukan di perangkat ini.',
+    NotReadableError: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.'
+  }[err && err.name] || 'Kamera tidak bisa dibuka. Coba lagi, atau pakai Unggah dari HP.');
+
+  $('tombol-izin').onclick = async () => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: true });
+      s.getTracks().forEach((t) => t.stop());
+      await selesaiIzin();
+    } catch (err) { galat('galat-kamera', pesanKamera(err)); }
+  };
+  async function selesaiIzin() {
+    await Antrean.setel('kamera-siap', true);
+    if (terpasang || ios) bukaBeranda();
+    else bukaPasang(bukaBeranda);
+  }
+  $('lewati-izin').onclick = selesaiIzin;
+
+  // ---------- Beranda ----------
+  const w = (t) => Date.parse(t + ':00+07:00');
+  const JADWAL = [
+    { judul: 'Rabu, 23 Desember', acara: [
+      ['17.00', 'Barang dibawa ke GOR, terop dipasang'],
+      ['18.00', 'Makan malam petugas'],
+      ['19.00', 'Dekorasi, altar, dan panggung. Ruang dalam GOR baru kosong sekitar 21.00.']] },
+    { judul: 'Kamis, 24 Desember', acara: [
+      ['08.00', 'Sound system, gua, pohon, dan bunga'],
+      ['17.00', 'Makan malam petugas'],
+      ['19.00', 'Misa Vigili', true]] },
+    { judul: 'Jumat, 25 Desember', acara: [
+      ['07.00', 'Makan pagi petugas, latihan koor BIAK'],
+      ['08.00', 'Misa Natal, lalu goodie bag BIAK', true],
+      ['10.00', 'Bongkar dekorasi dan bersih-bersih']] }
+  ];
+  function buatJadwal() {
+    const el = (t, teks, kelas) => Object.assign(document.createElement(t), { textContent: teks || '', className: kelas || '' });
+    for (const h of JADWAL) {
+      const d = el('div', '', 'sesi');
+      d.append(el('h3', h.judul));
+      for (const [jam, apa, misa] of h.acara) d.append(el('span', jam), el('div', apa, misa ? 'misa' : ''));
+      $('jadwal').append(d);
+    }
+  }
+  function berikutnya() {
+    const kini = Date.now();
+    const b = [
+      [w('2026-12-23T23:59'), 'Hari ini persiapan tempat di GOR, mulai 17.00'],
+      [w('2026-12-24T19:00'), 'Berikutnya: Misa Vigili, Kamis 24 Des, 19.00'],
+      [w('2026-12-24T21:30'), 'Sedang berlangsung: Misa Vigili'],
+      [w('2026-12-25T08:00'), 'Berikutnya: Misa Natal, Jumat 25 Des, 08.00'],
+      [w('2026-12-25T10:00'), 'Sedang berlangsung: Misa Natal']
+    ].find(([sampai]) => kini < sampai);
+    $('berikut').textContent = b ? b[1] : 'Terang di Tengah Kegelapan. Selamat Natal!';
+  }
+  function bukaBeranda() {
+    $('nama-saya').textContent = nama;
+    $('buka-galeri').href = galeri;
+    berikutnya();
+    layar('beranda');
+    segarkan();
+    kirim();
+  }
+
+  // ---------- Antrean ----------
+  let menyimpan = 0;
+  let mengirim = false;
+  let sebab = '';
+  let ulangTimer;
+  let jeda = 10000;
+
+  async function segarkan() {
+    const n = (await Antrean.semuaId()).length;
+    const perluPin = n > 0 && sebab === 'pin';
+    let teks = 'Semua foto sudah tersimpan di Google Drive.';
+    if (n) {
+      teks = `${n} foto belum terkirim. ` + (mengirim ? 'Sedang mengirim…' : {
+        jaringan: 'Menunggu sinyal, nanti dikirim sendiri.',
+        pin: 'PIN sudah berubah, masukkan PIN yang baru.'
+      }[sebab] || 'Akan dicoba lagi sebentar lagi.');
+    }
+    $('status-teks').textContent = teks;
+    $('status').classList.toggle('perlu', n > 0 && !mengirim);
+    $('kirim-lagi').hidden = !n || mengirim || perluPin;
+    $('masuk-lagi').hidden = !perluPin;
+    $('kamera-status').textContent = n ? `${n} belum terkirim` : 'Semua terkirim';
+    return n;
+  }
+
+  async function kirim() {
+    clearTimeout(ulangTimer);
+    if (mengirim) return;
+    mengirim = true;
+    segarkan();
+    sebab = await Antrean.kirim(() => { jeda = 10000; segarkan(); });
+    mengirim = false;
+    const sisa = await segarkan();
+    if (sisa && sebab !== 'pin') {
+      ulangTimer = setTimeout(kirim, sebab ? jeda : 0);
+      if (sebab) jeda = Math.min(jeda * 1.6, 90000);
+    }
+  }
+  $('kirim-lagi').onclick = kirim;
+  addEventListener('online', () => { jeda = 10000; kirim(); });
+
+  async function masukkan(foto) {
+    await Antrean.tambah({ ...foto, nama });
+    segarkan();
+    kirim();
+    navigator.serviceWorker?.ready.then((r) => r.sync?.register('kirim-foto')).catch(() => {});
+  }
+
+  // ---------- Unggah dari HP ----------
+  // Waktu asli foto dibaca dari EXIF supaya masuk ke folder sesi yang benar.
+  async function waktuExif(berkas) {
+    try {
+      const v = new DataView(await berkas.slice(0, 131072).arrayBuffer());
+      if (v.getUint16(0) !== 0xffd8) return 0;
+      let p = 2;
+      while (v.getUint16(p) !== 0xffe1 || v.getUint32(p + 4) !== 0x45786966) {
+        if (v.getUint8(p) !== 0xff) return 0;
+        p += 2 + v.getUint16(p + 2);
+      }
+      const t = p + 10;
+      const le = v.getUint16(t) === 0x4949;
+      const cari = (ifd, tag) => {
+        const n = v.getUint16(ifd, le);
+        for (let i = 0; i < n; i++) {
+          const e = ifd + 2 + i * 12;
+          if (v.getUint16(e, le) === tag) return v.getUint32(e + 8, le);
+        }
+        return 0;
+      };
+      const sub = cari(t + v.getUint32(t + 4, le), 0x8769);
+      const isi = sub && cari(t + sub, 0x9003);
+      if (!isi) return 0;
+      let s = '';
+      for (let i = 0; i < 19; i++) s += String.fromCharCode(v.getUint8(t + isi + i));
+      const m = s.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)$/);
+      return m ? new Date(m[1], m[2] - 1, m[3], m[4], m[5], m[6]).getTime() || 0 : 0;
+    } catch { return 0; }
+  }
+  const JENIS = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
+
+  $('berkas').onchange = async (e) => {
+    const daftar = [...e.target.files];
+    e.target.value = '';
+    let masuk = 0;
+    const gagal = [];
+    for (const [i, f] of daftar.entries()) {
+      if (daftar.length > 1) pesan(`Menyiapkan foto ${i + 1} dari ${daftar.length}. Jangan tutup aplikasi.`, 60000);
+      const jenis = Object.values(JENIS).includes(f.type) ? f.type : JENIS[f.name.split('.').pop().toLowerCase()];
+      if (!jenis || f.size > UKURAN_MAKS) { gagal.push(f.name); continue; }
+      try {
+        await masukkan({ blob: f, jenis, waktu: await waktuExif(f) || f.lastModified || Date.now() });
+        masuk++;
+      } catch { gagal.push(f.name); }
+    }
+    if (gagal.length) pesan(`${masuk} foto masuk antrean. ${gagal.length} tidak bisa: ${gagal.slice(0, 3).join(', ')}. Hanya foto di bawah 30 MB, dan memori HP harus cukup.`, 12000);
+    else if (masuk) pesan(`${masuk} foto masuk antrean dan sedang dikirim.`);
+  };
+
+  // ---------- Kamera ----------
+  let aliran = null;
+  let arah = 'environment';
+  let sudutHp = null; // hanya Android
+  let jagaLayar = null;
+  let urutanBuka = 0;
+  let pratinjau = '';
+
+  function hentikanKamera() {
+    urutanBuka++;
+    aliran?.getTracks().forEach((t) => t.stop());
+    aliran = null;
+    $('video').srcObject = null;
+    $('jepret').disabled = true;
+    jagaLayar?.release().catch(() => {});
+    jagaLayar = null;
+  }
+
+  async function mulaiKamera() {
+    hentikanKamera();
+    const urutan = urutanBuka;
+    $('kamera-galat').hidden = true;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: arah }, width: { ideal: 2560 }, height: { ideal: 1920 } }
+      });
+      if (urutan !== urutanBuka) return s.getTracks().forEach((t) => t.stop());
+      aliran = s;
+      const v = $('video');
+      v.srcObject = s;
+      await v.play();
+      const jalur = s.getVideoTracks()[0];
+      jalur.onended = () => { if (!document.hidden && !$('kamera').hidden) mulaiKamera(); };
+      v.classList.toggle('depan', jalur.getSettings().facingMode === 'user');
+      siapkanAlat(jalur);
+      $('jepret').disabled = false;
+      navigator.wakeLock?.request('screen').then((k) => { jagaLayar = k; }).catch(() => {});
+    } catch (err) {
+      if (urutan !== urutanBuka) return;
+      $('kamera-galat').firstElementChild.textContent = pesanKamera(err);
+      $('kamera-galat').hidden = false;
+    }
+  }
+
+  function siapkanAlat(jalur) {
+    const bisa = jalur.getCapabilities?.() || {};
+    $('senter').hidden = !bisa.torch;
+    $('senter').setAttribute('aria-pressed', 'false');
+    const z = $('zoom');
+    z.replaceChildren();
+    const pilihan = bisa.zoom ? [1, 2, 3, 5].filter((n) => n >= bisa.zoom.min && n <= bisa.zoom.max) : [];
+    z.hidden = pilihan.length < 2;
+    for (const n of pilihan) {
+      const b = document.createElement('button');
+      b.textContent = n + '×';
+      b.setAttribute('aria-pressed', String(n === 1));
+      b.onclick = async () => {
+        try {
+          await jalur.applyConstraints({ advanced: [{ zoom: n }] });
+          for (const x of z.children) x.setAttribute('aria-pressed', String(x === b));
+        } catch { /* kamera menolak zoom */ }
+      };
+      z.append(b);
+    }
+  }
+  $('senter').onclick = async () => {
+    const nyala = $('senter').getAttribute('aria-pressed') !== 'true';
+    try {
+      await aliran.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: nyala }] });
+      $('senter').setAttribute('aria-pressed', String(nyala));
+    } catch { /* tidak didukung */ }
+  };
+
+  // HP dimiringkan sementara rotasi layar terkunci: foto ditegakkan memakai sensor.
+  if (!ios) {
+    addEventListener('devicemotion', (e) => {
+      const g = e.accelerationIncludingGravity;
+      if (!g || g.x === null || Math.hypot(g.x, g.y) < 5) return;
+      if (Math.abs(g.x) > Math.abs(g.y) * 1.5) sudutHp = g.x > 0 ? 90 : 270;
+      else if (Math.abs(g.y) > Math.abs(g.x) * 1.5) sudutHp = g.y > 0 ? 0 : 180;
+    });
+  }
+  function putaran() {
+    if (sudutHp === null) return 0;
+    const beda = (sudutHp - (screen.orientation?.angle || 0) + 360) % 360;
+    return beda === 180 ? 0 : beda;
+  }
+
+  $('jepret').onclick = async () => {
+    const v = $('video');
+    if (!v.videoWidth || menyimpan >= 4) return;
+    const waktu = Date.now();
+    const kilat = $('kilat');
+    kilat.classList.remove('nyala');
+    void kilat.offsetWidth;
+    kilat.classList.add('nyala');
+    navigator.vibrate?.(25);
+    menyimpan++;
+    $('jepret').disabled = menyimpan >= 4;
+    const k = document.createElement('canvas');
+    try {
+      const p = putaran();
+      const miring = p === 90 || p === 270;
+      k.width = miring ? v.videoHeight : v.videoWidth;
+      k.height = miring ? v.videoWidth : v.videoHeight;
+      const c = k.getContext('2d');
+      c.translate(k.width / 2, k.height / 2);
+      c.rotate(-p * Math.PI / 180);
+      c.drawImage(v, -v.videoWidth / 2, -v.videoHeight / 2);
+      const blob = await new Promise((ok) => k.toBlob(ok, 'image/jpeg', 0.92));
+      if (!blob) throw new Error('Foto kosong');
+      await masukkan({ blob, jenis: 'image/jpeg', waktu });
+      const kecil = document.createElement('canvas');
+      kecil.width = kecil.height = 112;
+      const s = Math.min(k.width, k.height);
+      kecil.getContext('2d').drawImage(k, (k.width - s) / 2, (k.height - s) / 2, s, s, 0, 0, 112, 112);
+      pratinjau = kecil.toDataURL('image/jpeg', 0.7);
+      $('terakhir').style.backgroundImage = `url(${pratinjau})`;
+    } catch {
+      pesan('Foto terakhir TIDAK tersimpan. Memori HP mungkin penuh. Pakai kamera bawaan dulu.', 10000);
+    } finally {
+      k.width = k.height = 0; // iPhone membatasi memori kanvas
+      menyimpan--;
+      $('jepret').disabled = !aliran || menyimpan >= 4;
+    }
+  };
+
+  $('buka-kamera').onclick = () => {
+    history.pushState({ kamera: true }, '');
+    layar('kamera');
+    segarkan();
+    mulaiKamera();
+  };
+  function tutupKamera() {
+    hentikanKamera();
+    bukaBeranda();
+  }
+  $('tutup-kamera').onclick = () => history.back();
+  addEventListener('popstate', () => { if (!$('kamera').hidden) tutupKamera(); });
+  $('balik').onclick = () => {
+    arah = arah === 'environment' ? 'user' : 'environment';
+    mulaiKamera();
+  };
+  $('coba-kamera').onclick = mulaiKamera;
+
+  document.addEventListener('visibilitychange', () => {
+    const diKamera = !$('kamera').hidden;
+    if (document.hidden) {
+      if (diKamera) hentikanKamera();
+      return;
+    }
+    if (diKamera) mulaiKamera();
+    berikutnya();
+    if (nama) { jeda = 10000; kirim(); }
+  });
+
+  // ---------- Mulai ----------
+  buatJadwal();
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  (async () => {
+    try {
+      nama = (await Antrean.ambil('nama')) || '';
+      galeri = (await Antrean.ambil('galeri')) || '';
+      const token = await Antrean.ambil('token');
+      if (nama && token) return bukaBeranda();
+    } catch {
+      pesan('Penyimpanan HP tidak bisa dipakai. Jangan buka dalam mode samaran (incognito).', 30000);
+    }
+    // Di iPhone, data Safari terpisah dari aplikasi di layar utama, jadi pintasan dipasang sebelum masuk.
+    if (ios && !terpasang) bukaPasang(bukaMasuk);
+    else bukaMasuk();
+  })();
+})();

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foto Natal</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Aplikasi foto panitia Perayaan Natal 2026 Stasi St. Agustinus Menganti">
+<meta name="theme-color" content="#061430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Foto Natal">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<link rel="icon" href="ikon/ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+
+<svg hidden>
+  <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M4 7.5h3.2L8.8 5h6.4l1.6 2.5H20A1.5 1.5 0 0 1 21.5 9v9.5A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5z"/><circle cx="12" cy="13.5" r="3.8"/></symbol>
+  <symbol id="i-galeri" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="1.8"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m3.5 17 5-4.5 3.5 3 3.5-4 5 5"/></symbol>
+  <symbol id="i-unggah" viewBox="0 0 24 24"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M4 16.5V19h16v-2.5"/></symbol>
+  <symbol id="i-balik" viewBox="0 0 24 24"><path d="M4.5 10A8 8 0 0 1 19 8m.5-4v4.5H15M19.5 14A8 8 0 0 1 5 16m-.5 4v-4.5H9"/></symbol>
+  <symbol id="i-senter" viewBox="0 0 24 24"><path d="M13 3 6 13.5h5L10.5 21 18 10.5h-5z"/></symbol>
+  <symbol id="i-tutup" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+</svg>
+
+<!-- Awal: nama, izin kamera, pintasan -->
+<main id="awal" class="layar" hidden>
+  <header class="malam kecil">
+    <img src="ikon/logo.png" alt="Logo Stasi Santo Agustinus" width="64">
+    <h1>Foto Natal 2026</h1>
+    <p>Stasi St. Agustinus Menganti</p>
+  </header>
+
+  <section id="langkah-pasang" class="isi" hidden>
+    <h2>Pasang pintasan</h2>
+    <p>Supaya aplikasi mudah dibuka lagi dari layar utama HP.</p>
+    <div id="pasang-ios" hidden>
+      <ol>
+        <li>Buka halaman ini di <b>Safari</b>.</li>
+        <li>Tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
+        <li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li>
+        <li>Buka <b>Foto Natal</b> dari layar utama dan masuk di sana.</li>
+      </ol>
+    </div>
+    <div id="pasang-android" hidden>
+      <button id="tombol-pasang" class="utama">Pasang sekarang</button>
+    </div>
+    <div id="pasang-manual" hidden>
+      <ol>
+        <li>Buka menu browser (titik tiga di pojok).</li>
+        <li>Pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>.</li>
+      </ol>
+    </div>
+    <button id="lewati-pasang" class="polos">Lanjut tanpa pintasan</button>
+  </section>
+
+  <form id="langkah-masuk" class="isi" hidden>
+    <h2>Masuk sebagai panitia</h2>
+    <label for="nama">Nama Anda</label>
+    <input id="nama" autocomplete="name" maxlength="40" required placeholder="Nama yang tertulis di foto">
+    <label for="pin">PIN panitia</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required>
+    <p id="galat-masuk" class="galat" role="alert" hidden></p>
+    <button id="tombol-masuk" class="utama">Masuk</button>
+  </form>
+
+  <section id="langkah-kamera" class="isi" hidden>
+    <h2>Izinkan kamera</h2>
+    <p>Setelah tombol ditekan, HP akan bertanya. Pilih <b>Izinkan</b>.</p>
+    <p id="galat-kamera" class="galat" role="alert" hidden></p>
+    <button id="tombol-izin" class="utama">Izinkan kamera</button>
+    <button id="lewati-izin" class="polos">Nanti saja</button>
+  </section>
+</main>
+
+<!-- Beranda -->
+<main id="beranda" class="layar" hidden>
+  <header class="malam">
+    <div class="kepala"><img src="ikon/logo.png" alt="" width="44"><span>Panitia Natal<br>Stasi St. Agustinus Menganti</span></div>
+    <h1>Perayaan<br>Natal 2026</h1>
+    <p id="berikut"></p>
+  </header>
+
+  <div class="isi">
+    <button id="buka-kamera" class="aksi emas"><svg><use href="#i-kamera"/></svg><span>Kamera<small>Langsung memotret</small></span></button>
+    <div class="dua">
+      <a id="buka-galeri" class="aksi" target="_blank" rel="noopener"><svg><use href="#i-galeri"/></svg><span>Galeri</span></a>
+      <label class="aksi" for="berkas"><svg><use href="#i-unggah"/></svg><span>Unggah dari HP</span></label>
+      <input id="berkas" type="file" accept="image/*" multiple>
+    </div>
+
+    <div id="status" class="status" role="status">
+      <p id="status-teks"></p>
+      <button id="kirim-lagi" class="polos" hidden>Kirim sekarang</button>
+      <button id="masuk-lagi" class="polos" hidden>Masukkan PIN</button>
+    </div>
+
+    <h2>Jadwal</h2>
+    <div id="jadwal"></div>
+
+    <h2>Tempat dan busana</h2>
+    <p>Gedung Serbaguna Mahardika, Oma Indah Menganti.</p>
+    <p>24 Des: atasan polos satu warna cerah. 25 Des: batik dan aksesori Natal.</p>
+
+    <h2>Supaya fotonya bagus</h2>
+    <ul>
+      <li>Untuk momen penting atau tempat redup, pakai kamera bawaan HP, lalu tekan <b>Unggah dari HP</b>.</li>
+      <li>Matikan lampu kilat dan suara HP selama misa.</li>
+      <li>Biarkan aplikasi terbuka sebentar sampai semua foto terkirim, terutama di iPhone.</li>
+    </ul>
+
+    <p class="kaki">Masuk sebagai <b id="nama-saya"></b>. <button id="ganti" class="tautan">Ganti nama atau PIN</button> <button id="panduan" class="tautan">Pasang pintasan</button></p>
+  </div>
+</main>
+
+<!-- Kamera -->
+<main id="kamera" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <div id="kilat"></div>
+  <div class="atas">
+    <button id="tutup-kamera" class="bulat" aria-label="Kembali ke beranda"><svg><use href="#i-tutup"/></svg></button>
+    <span id="kamera-status" role="status"></span>
+    <button id="senter" class="bulat" aria-label="Senter" aria-pressed="false" hidden><svg><use href="#i-senter"/></svg></button>
+  </div>
+  <div id="kamera-galat" hidden><p></p><button id="coba-kamera" class="utama">Coba lagi</button></div>
+  <div class="bawah">
+    <div id="zoom" hidden></div>
+    <div class="baris">
+      <span id="terakhir"></span>
+      <button id="jepret" aria-label="Ambil foto" disabled></button>
+      <button id="balik" class="bulat" aria-label="Ganti kamera depan atau belakang"><svg><use href="#i-balik"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<div id="pesan" role="alert" hidden></div>
+
+<script src="config.js"></script>
+<script src="antrean.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
